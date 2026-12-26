@@ -3,11 +3,16 @@ name: Build TorrServer Home Assistant app
 on:
   push:
     branches: [main]
+    paths:
+      - 'torrserver/**'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions: {}
 
 env:
+  # Keep build summaries, but do not upload diagnostic build archives.
+  DOCKER_BUILD_RECORD_UPLOAD: "false"
   ARCHITECTURES: '["amd64", "aarch64"]'
   IMAGE_NAME: hassio-ts-autoupdate
 
