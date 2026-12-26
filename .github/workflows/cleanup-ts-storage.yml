@@ -1,0 +1,27 @@
+name: One-time TorrServer storage cleanup
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cleanup-ts-storage.yml']
+permissions:
+  actions: write
+jobs:
+  cleanup:
+    if: github.repository == 'menfis911/hassio-TS-autoupdate'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Remove old Docker records and clear build caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          gh api --paginate "$api/artifacts?per_page=100" --jq '.artifacts[] | select((.name | endswith(".dockerbuild")) and (.created_at | fromdateiso8601 < (now - 86400))) | .id' > records
+          gh api --paginate "$api/caches?per_page=100" --jq '.actions_caches[] | [.id,.size_in_bytes] | @tsv' > caches
+          echo "Old records: $(wc -l < records)"
+          awk '{sum+=$2} END {print "Cache entries:", NR, "bytes:", sum+0}' caches
+          while read -r id; do gh api -X DELETE "$api/artifacts/$id"; done < records
+          while read -r id bytes; do gh api -X DELETE "$api/caches/$id"; done < caches
+          gh api "$api/caches" --jq '"Remaining caches: \(.total_count)"'
+          gh api "$api/artifacts" --jq '"Remaining records: \(.total_count)"'
