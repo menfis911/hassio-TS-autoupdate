@@ -13,6 +13,7 @@ permissions: {}
 env:
   # Keep build summaries, but do not upload diagnostic build archives.
   DOCKER_BUILD_RECORD_UPLOAD: "false"
+  DOCKER_BUILD_RECORD_RETENTION_DAYS: "1"
   ARCHITECTURES: '["amd64", "aarch64"]'
   IMAGE_NAME: hassio-ts-autoupdate
 
@@ -59,6 +60,7 @@ jobs:
         with:
           arch: ${{ matrix.arch }}
           context: ./torrserver
+          cache-gha: "false"
           container-registry-password: ${{ secrets.GITHUB_TOKEN }}
           image: ${{ matrix.image }}
           image-tags: |
